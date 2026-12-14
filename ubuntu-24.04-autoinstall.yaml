@@ -1,0 +1,228 @@
+#cloud-config
+autoinstall:
+  version: 1
+  refresh-installer:
+    update: false
+  locale: en_US.UTF-8
+  keyboard:
+    layout: us
+  timezone: UTC
+  identity:
+    hostname: rpc-host
+    username: rack
+    realname: Rackspace
+    password: '$6$GV1.hacGwcJy4v7D$0Q0LznOsT2wPz5zaHA3SzhVwTVRx/lnhuJkasuukgTz1.XkkerWunG26xxgGEp.HEnD8U4tyXIPj9IEXIfJLI.'
+  ssh:
+    install-server: true
+    allow-pw: true
+  packages:
+    - ubuntu-minimal
+    - openssh-client
+    - wget
+    - curl
+    - git
+    - man-db
+    - vim
+    - chrony
+    - biosdevname
+  storage:
+    config:
+      - type: disk
+        id: disk-sda
+        match:
+          path: /dev/sda
+        ptable: gpt
+        wipe: superblock-recursive
+        grub_device: true
+      - type: partition
+        id: efi-partition
+        device: disk-sda
+        size: 1G
+        flag: boot
+      - type: format
+        id: efi-format
+        volume: efi-partition
+        fstype: fat32
+      - type: mount
+        id: efi-mount
+        path: /boot/efi
+        device: efi-format
+      - type: partition
+        id: boot-partition
+        device: disk-sda
+        size: 512M
+      - type: format
+        id: boot-format
+        volume: boot-partition
+        fstype: ext4
+      - type: mount
+        id: boot-mount
+        path: /boot
+        device: boot-format
+      - type: partition
+        id: lvm-partition
+        device: disk-sda
+        size: -1
+      - type: lvm_volgroup
+        id: vglocal00
+        name: vglocal00
+        devices:
+          - lvm-partition
+      - type: lvm_partition
+        id: swap-lv
+        name: swap00
+        volgroup: vglocal00
+        size: 8G
+      - type: format
+        id: swap-format
+        volume: swap-lv
+        fstype: swap
+      - type: mount
+        id: swap-mount
+        path: none
+        device: swap-format
+      - type: lvm_partition
+        id: root-lv
+        name: root00
+        volgroup: vglocal00
+        size: 50G
+      - type: format
+        id: root-format
+        volume: root-lv
+        fstype: ext4
+      - type: mount
+        id: root-mount
+        path: /
+        device: root-format
+      - type: lvm_partition
+        id: root-home-lv
+        name: root-home
+        volgroup: vglocal00
+        size: 20G
+      - type: format
+        id: root-home-format
+        volume: root-home-lv
+        fstype: ext4
+      - type: mount
+        id: root-home-mount
+        path: /root
+        device: root-home-format
+      - type: lvm_partition
+        id: home-lv
+        name: home
+        volgroup: vglocal00
+        size: 10G
+      - type: format
+        id: home-format
+        volume: home-lv
+        fstype: ext4
+      - type: mount
+        id: home-mount
+        path: /home
+        device: home-format
+      - type: lvm_partition
+        id: opt-lv
+        name: opt
+        volgroup: vglocal00
+        size: 10G
+      - type: format
+        id: opt-format
+        volume: opt-lv
+        fstype: ext4
+      - type: mount
+        id: opt-mount
+        path: /opt
+        device: opt-format
+      - type: lvm_partition
+        id: tmp-lv
+        name: tmp
+        volgroup: vglocal00
+        size: 10G
+      - type: format
+        id: tmp-format
+        volume: tmp-lv
+        fstype: ext4
+      - type: mount
+        id: tmp-mount
+        path: /tmp
+        device: tmp-format
+      - type: lvm_partition
+        id: var-lv
+        name: var
+        volgroup: vglocal00
+        size: 50G
+      - type: format
+        id: var-format
+        volume: var-lv
+        fstype: ext4
+      - type: mount
+        id: var-mount
+        path: /var
+        device: var-format
+      - type: lvm_partition
+        id: var-log-lv
+        name: var-log
+        volgroup: vglocal00
+        size: 50G
+      - type: format
+        id: var-log-format
+        volume: var-log-lv
+        fstype: ext4
+      - type: mount
+        id: var-log-mount
+        path: /var/log
+        device: var-log-format
+      - type: lvm_partition
+        id: containerd-lv
+        name: containerd
+        volgroup: vglocal00
+        size: 50G
+      - type: format
+        id: containerd-format
+        volume: containerd-lv
+        fstype: ext4
+      - type: mount
+        id: containerd-mount
+        path: /var/lib/containerd
+        device: containerd-format
+      - type: lvm_partition
+        id: etcd-lv
+        name: etcd
+        volgroup: vglocal00
+        size: 50G
+      - type: format
+        id: etcd-format
+        volume: etcd-lv
+        fstype: ext4
+      - type: mount
+        id: etcd-mount
+        path: /var/lib/etcd
+        device: etcd-format
+      - type: lvm_partition
+        id: kubelet-lv
+        name: kubelet
+        volgroup: vglocal00
+        size: 50G
+      - type: format
+        id: kubelet-format
+        volume: kubelet-lv
+        fstype: ext4
+      - type: mount
+        id: kubelet-mount
+        path: /var/lib/kubelet
+        device: kubelet-format
+      - type: lvm_partition
+        id: longhorn-lv
+        name: longhorn
+        volgroup: vglocal00
+        size: 200G
+      - type: format
+        id: longhorn-format
+        volume: longhorn-lv
+        fstype: ext4
+      - type: mount
+        id: longhorn-mount
+        path: /var/lib/longhorn
+        device: longhorn-format
+  late-commands:
+    - curtin in-target --target=/target -- systemctl enable chrony
